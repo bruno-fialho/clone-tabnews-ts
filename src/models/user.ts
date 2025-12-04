@@ -126,6 +126,37 @@ async function findOneByUsername(username: string): Promise<User> {
   return userFound;
 }
 
+async function findOneByEmail(email: string): Promise<User> {
+  async function runSelectQuery(emailValue: string): Promise<User> {
+    const results = await database.query({
+      text: `
+        SELECT
+          *
+        FROM
+          users
+        WHERE
+          LOWER(email) = LOWER($1)
+        LIMIT
+          1
+        ;`,
+      values: [emailValue],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError({
+        message: "O e-mail informado não foi encontrado no sistema.",
+        action: "Verifique se o e-mail está digitado corretamente.",
+      });
+    }
+
+    return results.rows[0];
+  }
+
+  const userFound = await runSelectQuery(email);
+
+  return userFound;
+}
+
 async function update(
   username: string,
   userInputValues: UserInputValues,
@@ -179,5 +210,6 @@ async function update(
 export const user = {
   create,
   findOneByUsername,
+  findOneByEmail,
   update,
 };
